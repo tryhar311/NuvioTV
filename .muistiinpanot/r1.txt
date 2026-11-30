@@ -1,0 +1,177 @@
+        val addons: List<Addon>,
+        val pluginsEnabled: Boolean,
+        val enabledScrapers: List<ScraperInfo>,
+        val groupPluginsByRepository: Boolean,
+        val pluginRepositories: List<PluginRepository>,
+        val debridSettings: DebridSettings,
+        val usenetSources: UsenetSourceConfiguration
+    )
+
+    override fun getStreamsFromAllAddons(
+        type: String,
+        videoId: String,
+        season: Int?,
+        episode: Int?,
+        forceRefresh: Boolean,
+        priorityBingeGroup: String?,
+        preferredPluginOnly: Boolean,
+        continuePluginOnly: Boolean,
+        contentId: String?
+    ): Flow<NetworkResult<List<AddonStreams>>> = flow {
+        val sourceConfiguration = captureSourceConfiguration()
+        val isNativeServerRequest = serverStreams.isNativeRequest(videoId)
+        val requestKey = buildStreamSearchRequestKey(
+            sourceConfiguration,
+            type,
+            videoId,
+            season,
+            episode,
+            preferredPluginOnly,
+            continuePluginOnly,
+            priorityBingeGroup
+        )
+
+        emitAll(
+            streamSearchSessions.observe(
+                key = requestKey,
+                forceRefresh = forceRefresh
+            ) {
+                fetchStreamsFromAllSources(
+                    type = type,
+----A
+
+    private suspend fun captureSourceConfiguration(): StreamSourceConfigurationSnapshot {
+        while (true) {
+            val profileId = profileManager.activeProfileId.value
+            val addons = addonRepository.getInstalledAddons().first().enabledAddons()
+            val pluginsEnabled = pluginManager.pluginsEnabled.first()
+            val enabledScrapers = if (pluginsEnabled) pluginManager.enabledScrapers.first() else emptyList()
+            val groupPluginsByRepository = pluginsEnabled && pluginManager.groupStreamsByRepository.first()
+            val pluginRepositories = if (groupPluginsByRepository) pluginManager.repositories.first() else emptyList()
+            val debridSettings = debridSettingsDataStore.settings.first()
+            // Reading the sources decrypts them with the keystore: keep it off the collector's thread.
+            val usenetSources = withContext(Dispatchers.IO) { runCatching { usenetSourceSettings.read(profileId) } }
+                .getOrDefault(UsenetSourceConfiguration())
+
+            if (profileManager.activeProfileId.value != profileId) continue
+
+            return StreamSourceConfigurationSnapshot(
+                profileId = profileId,
+                addons = addons,
+                pluginsEnabled = pluginsEnabled,
+                enabledScrapers = enabledScrapers,
+                groupPluginsByRepository = groupPluginsByRepository,
+                pluginRepositories = pluginRepositories,
+                debridSettings = debridSettings,
+                usenetSources = usenetSources
+            )
+        }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun fetchStreamsFromAllSources(
+        type: String,
+        videoId: String,
+        season: Int?,
+        episode: Int?,
+        addons: List<Addon>,
+        debridSettings: DebridSettings,
+        usenetSources: UsenetSourceConfiguration,
+        hasCompatiblePlugins: Boolean,
+        serverSources: List<ServerStreamSource>,
+        priorityBingeGroup: String?,
+        preferredPluginOnly: Boolean,
+        continuePluginOnly: Boolean,
+        contentId: String? = null
+    ): Flow<NetworkResult<List<AddonStreams>>> = flow {
+        emit(NetworkResult.Loading)
+
+        try {
+----B
+                    } finally {
+                        if (completedJobs.incrementAndGet() >= totalJobs) {
+                            resultChannel.close()
+                        }
+                    }
+                }
+
+                // Emit results as they arrive
+                for (result in resultChannel) {
+                    val checkingResult = localDebridAvailabilityService.markChecking(listOf(result)).firstOrNull() ?: result
+                    val checkedResult = localDebridAvailabilityService.annotateCachedAvailability(listOf(checkingResult)).firstOrNull() ?: checkingResult
+                    mergePresentedResult(accumulatedResults, checkedResult, debridSettings)
+                    emit(NetworkResult.Success(accumulatedResults.toList()))
+                    Log.d(TAG, "Emitted ${accumulatedResults.size} addon(s), latest: ${checkedResult.addonName} with ${checkedResult.streams.size} streams")
+                }
+            }
+
+            // Emit final result (even if empty)
+            if (accumulatedResults.isEmpty()) {
+                val errorMessage = buildAggregateFailureMessage(
+                    type = type,
+                    id = videoId,
+                    attemptedAddonNames = attemptedAddonNames,
+                    failures = attemptedFailures.toList()
+                )
+                if (errorMessage != null) {
+                    emit(NetworkResult.Error(errorMessage))
+                } else {
+                    emit(NetworkResult.Success(emptyList()))
+                }
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.e(TAG, "Failed to fetch streams: ${e.message}", e)
+            emit(NetworkResult.Error(e.message ?: context.getString(com.nuvio.tv.R.string.stream_error_fetch_failed)))
+        }
+----C
+        // addonRepository.fetchAddon() here caused an unconditional manifest GET ahead of every
+        // queried addon's stream request: fetchAddon is the low-level fetch that does not consult
+        // the cache, so this sidestepped the manifest-cache policy in AddonRepositoryImpl.
+        val addonName = addon.displayName
+        val addonLogo = addon.logo
+
+        return when (val result = safeApiCall(context) { api.getStreams(streamUrl) }) {
+            is NetworkResult.Success -> {
+                val streams = result.data.streams?.map { 
+                    it.toDomain(addonName, addonLogo) 
+                } ?: emptyList()
+                Log.d(TAG, "Streams success addon=$addonName count=${streams.size} url=$streamUrl")
+                NetworkResult.Success(streams)
+            }
+            is NetworkResult.Error -> {
+                Log.w(
+---IFACE
+     * @param type The content type (movie, series, etc.)
+     * @param videoId The video ID (for movies: IMDB ID, for series: IMDB_ID:season:episode)
+     * @param season Optional season number for TV shows (used by local plugins)
+     * @param episode Optional episode number for TV shows (used by local plugins)
+     * @param contentId The title's own id (its meta's), when known; built-in Usenet reads it when
+     * the video id is an anime catalog's
+     * @return Flow of AddonStreams grouped by addon
+     */
+    fun getStreamsFromAllAddons(
+        type: String,
+        videoId: String,
+        season: Int? = null,
+        episode: Int? = null,
+        forceRefresh: Boolean = false,
+        priorityBingeGroup: String? = null,
+        preferredPluginOnly: Boolean = false,
+        continuePluginOnly: Boolean = false,
+        contentId: String? = null
+    ): Flow<NetworkResult<List<AddonStreams>>>
+
+    /**
+     * Returns streams a recent search already holds for this video, including a plugin
+     * continuation stored under a different search mode. Never starts a search.
+     */
+    suspend fun getCachedStreamsFromAllAddons(
+        type: String,
+---FAKES
+app/src/main/java/com/nuvio/tv/core/di/RepositoryModule.kt
+app/src/main/java/com/nuvio/tv/data/repository/StreamRepositoryImpl.kt
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeController.kt
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerViewModel.kt
+app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt
+app/src/main/java/com/nuvio/tv/domain/repository/StreamRepository.kt

@@ -445,7 +445,12 @@ class DebridSettingsDataStore @Inject constructor(
             excludedLanguages = excludedLanguagesValue.orEmpty(),
             requiredReleaseGroups = requiredReleaseGroupsValue.orEmpty().map { it.trim() }.filter { it.isNotBlank() }.distinct(),
             excludedReleaseGroups = excludedReleaseGroupsValue.orEmpty().map { it.trim() }.filter { it.isNotBlank() }.distinct(),
-            sortCriteria = sortCriteriaValue ?: DebridStreamSortCriterion.originalOrder
+            sortCriteria = sortCriteriaValue ?: DebridStreamSortCriterion.originalOrder,
+            bitrateMinMbps = bitrateMinMbps.coerceAtLeast(0.0),
+            bitrateMaxMbps = bitrateMaxMbps.coerceAtLeast(0.0),
+            cachedOnly = cachedOnly,
+            cachedFirst = cachedFirst,
+            fallbackOnEmpty = fallbackOnEmpty
         )
     }
 }

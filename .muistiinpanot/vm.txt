@@ -1,0 +1,118 @@
+                contentId?.let { bingeGroupCacheDataStore.get(it) }
+            } else null
+            val persistedFilename = if (persistedBingeGroup != null) {
+                contentId?.let { bingeGroupCacheDataStore.getFilename(it) }
+            } else null
+            val persistedInfoHash = if (persistedBingeGroup != null) {
+                contentId?.let { bingeGroupCacheDataStore.getInfoHash(it) }
+            } else null
+
+            fun applySuccess(addonStreamGroups: List<AddonStreams>, isAllLoaded: Boolean) {
+                val orderedAddonStreams = StreamAutoPlaySelector.orderAddonStreams(
+                    addonStreamGroups,
+                    sourceOrder,
+                    preferredServerNames
+                )
+
+                // Preserve badges already computed by prior badge jobs so they
+----A
+                            }
+                        )
+                    }
+                }
+
+                val allStreams = mergedAddonStreams.flatMap { it.streams }
+                // Results-page only: no extra search, delay, or request from details.
+                prefetchTopUsenet(allStreams)
+                val availableAddons = mergedAddonStreams.map { it.addonName }
+
+                // Early binge group match: if we have a persisted binge group, try to
+----B
+                val currentFilter = _uiState.value.selectedAddonFilter
+                val fullFiltered = groupStreamsByProvider(if (currentFilter == null) {
+                    allStreams
+                } else {
+                    allStreams.filter { it.addonName == currentFilter }
+                })
+                streamFilterFullList = fullFiltered
+                val currentPageSize = _uiState.value.filteredStreams.size
+                val isFirstLoad = currentPageSize == 0
+                val paginatedStreams = if (isFirstLoad && fullFiltered.size > STREAM_FILTER_PAGE_SIZE) {
+                    fullFiltered.subList(0, STREAM_FILTER_PAGE_SIZE)
+                } else {
+                    fullFiltered
+                }
+
+                updateUiStateIfChanged {
+                    it.copy(
+                        isLoading = false,
+                        addonStreams = mergedAddonStreams,
+                        allStreams = allStreams,
+                        filteredStreams = paginatedStreams,
+                        availableAddons = availableAddons,
+                        sourceChips = mergeSourceChipStatuses(
+                            existing = _uiState.value.sourceChips,
+                            succeededNames = mergedAddonStreams.map { it.addonName }
+                        ),
+                        // Preserve an already-resolved stream: the post-collect
+                        // "isAllLoaded=true" pass re-runs the selector with
+                        // shouldAutoSelect=false once a target is resolved, and
+                        // would otherwise clobber the real pick with null before
+                        // Compose observes it.
+                        autoPlayStream = selectedAutoPlayStream ?: it.autoPlayStream,
+                        error = null,
+                        // A Usenet release (a reused one) still opening behind the overlay: the
+                        // list must not show, or a press on it would open another source over it.
+                        showDirectAutoPlayOverlay = if (directAutoPlayFlowEnabledForSession || it.autoPlayPlaybackInfo != null ||
+                            streamResolutionJob?.isActive == true) {
+                            true
+                        } else {
+----C
+                                                directAutoPlayMessage = null
+                                            )
+                                        }
+                                    }
+                                }
+                            } else if (directFlowActive && persistedBingeGroup != null) {
+                                // Before timeout: eagerly check binge group only
+                                // (no fallback to FIRST_STREAM/REGEX yet). If a
+                                // match is found we can start playback immediately
+                                // without waiting for the full timeout.
+                                val orderedStreams = StreamAutoPlaySelector.orderAddonStreams(
+                                    result.data, sourceOrder, preferredServerNames
+                                )
+                                val allStreams = orderedStreams.flatMap { it.streams }
+                                val earlyMatch = StreamAutoPlaySelector.selectAutoPlayStream(
+                                    streams = allStreams,
+                                    mode = playerSettings.streamAutoPlayMode,
+                                    regexPattern = playerSettings.streamAutoPlayRegex,
+                                    source = playerSettings.streamAutoPlaySource,
+                                    installedAddonNames = installedAddonOrder.toSet(),
+                                    selectedAddons = playerSettings.streamAutoPlaySelectedAddons,
+                                    selectedPlugins = playerSettings.streamAutoPlaySelectedPlugins,
+                                    preferredBingeGroup = persistedBingeGroup,
+                                    preferBingeGroupInSelection = true,
+                                    bingeGroupOnly = true
+                                )
+----D
+    private fun arrangeUsenetOutcomes(unplayable: com.nuvio.tv.core.usenet.UnplayableReleases) {
+        val availableFirst = usenetSourceSettings.read().availableFirst
+        updateUiStateIfChanged { state ->
+            val groups = com.nuvio.tv.core.usenet.BuiltInUsenetService.arrangeOutcomes(state.addonStreams, unplayable::contains,
+                unplayable::played, availableFirst, unplayable::sibling)
+            if (groups == state.addonStreams) return@updateUiStateIfChanged state
+            val allStreams = groups.flatMap { it.streams }
+            val fullFiltered = state.selectedAddonFilter?.let { filter -> allStreams.filter { it.addonName == filter } } ?: allStreams
+            streamFilterFullList = fullFiltered
+            val pageEnd = state.filteredStreams.size.coerceAtLeast(STREAM_FILTER_PAGE_SIZE.coerceAtMost(fullFiltered.size))
+                .coerceAtMost(fullFiltered.size)
+            state.copy(addonStreams = groups, allStreams = allStreams,
+                filteredStreams = if (pageEnd >= fullFiltered.size) fullFiltered else fullFiltered.subList(0, pageEnd))
+        }
+    }
+----E
+90:    private val playerSettingsDataStore: PlayerSettingsDataStore,
+217:    val playerPreference = playerSettingsDataStore.playerSettings
+438:            val playerSettings = playerSettingsDataStore.playerSettings.first()
+1496:            val showLoadingStatus = playerSettingsDataStore.playerSettings.first().showPlayerLoadingStatus
+1533:        val showLoadingStatus = playerSettingsDataStore.playerSettings.first().showPlayerLoadingStatus

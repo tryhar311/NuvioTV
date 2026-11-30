@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.NetworkCheck
@@ -33,7 +34,8 @@ internal enum class PlaybackSection(
     SUBTITLES(R.string.playback_section_subtitles, R.string.playback_section_subtitles_desc, Icons.Default.Subtitles),
     VIDEO(R.string.video_section, R.string.playback_section_video_desc, Icons.Default.VideoSettings),
     BUFFER_NETWORK(R.string.playback_section_buffer_network, R.string.playback_section_buffer_network_desc, Icons.Default.NetworkCheck),
-    P2P(R.string.settings_p2p_title, R.string.settings_p2p_subtitle, Icons.Default.Hub)
+    P2P(R.string.settings_p2p_title, R.string.settings_p2p_subtitle, Icons.Default.Hub),
+    STREAM_FILTERS(R.string.stream_filters_section_title, R.string.stream_filters_section_subtitle, Icons.Default.FilterList)
 }
 
 internal fun visiblePlaybackSections(settings: PlayerSettings): List<PlaybackSection> =

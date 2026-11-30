@@ -43,24 +43,38 @@ class DebridStreamPresentation @Inject constructor(
         settings: DebridSettings,
         streamBadgeRules: StreamBadgeRules = StreamBadgeRules(),
         includeBadgeMatches: Boolean = true
-    ): List<AddonStreams> {
-        if (!settings.canResolvePlayableLinks) return groups
+    ): List<AddonStreams> = applyWithFallbackState(groups, settings, streamBadgeRules, includeBadgeMatches).first
+
+    /**
+     * Same as [apply] but also returns whether the filter fallback was activated across any group.
+     */
+    fun applyWithFallbackState(
+        groups: List<AddonStreams>,
+        settings: DebridSettings,
+        streamBadgeRules: StreamBadgeRules = StreamBadgeRules(),
+        includeBadgeMatches: Boolean = true
+    ): Pair<List<AddonStreams>, Boolean> {
+        if (!settings.canResolvePlayableLinks) return groups to false
         val badgeFilters by lazy {
             if (includeBadgeMatches) getBadgeFilters(streamBadgeRules) else emptyList()
         }
-        return groups.map { group ->
+        var anyFallback = false
+        val result = groups.map { group ->
             val visibleStreams = group.streams
                 .filterNot { stream -> stream.isInactiveResolverStream(settings) }
                 .filterNot { stream -> stream.isUncachedDebridStream() }
             val debridStreams = visibleStreams.filter { stream -> stream.isManagedDebridStream() }
             if (debridStreams.isEmpty()) return@map group.copy(streams = visibleStreams)
 
-            val presentedDebridStreams = DirectDebridStreamFilter.applyPreferencesWithFacts(debridStreams, settings)
+            val (filteredPairs, isFallback) = DirectDebridStreamFilter.applyPreferencesWithFallbackState(debridStreams, settings)
+            if (isFallback) anyFallback = true
+            val presentedDebridStreams = filteredPairs
                 .map { (stream, facts) -> formatter.format(stream, settings, badgeFilters, facts) }
             val passthroughStreams = visibleStreams.filterNot { stream -> stream.isManagedDebridStream() }
 
             group.copy(streams = presentedDebridStreams + passthroughStreams)
         }
+        return result to anyFallback
     }
 
     private fun getBadgeFilters(rules: StreamBadgeRules): List<CompiledStreamBadgeFilter> {

@@ -28,6 +28,7 @@ import com.nuvio.tv.data.local.PlayerPreference
 import com.nuvio.tv.data.local.PlayerSettings
 import com.nuvio.tv.data.local.PlayerSettingsDataStore
 import com.nuvio.tv.data.local.StreamAutoPlayMode
+import com.nuvio.tv.data.local.DebridSettingsDataStore
 import com.nuvio.tv.data.local.StreamBadgeSettingsDataStore
 import com.nuvio.tv.data.local.StreamLinkCacheDataStore
 import com.nuvio.tv.data.local.BingeGroupCacheDataStore
@@ -98,6 +99,7 @@ class StreamScreenViewModel @Inject constructor(
     private val directDebridResolver: DirectDebridResolver,
     private val directDebridStreamPreparer: DirectDebridStreamPreparer,
     private val debridStreamPresentation: DebridStreamPresentation,
+    private val debridSettingsDataStore: DebridSettingsDataStore,
     private val youTubeStreamResolver: YouTubeStreamResolver,
     private val externalPlaybackTracker: com.nuvio.tv.core.player.ExternalPlaybackTracker,
     val rewatchConsentRepository: com.nuvio.tv.data.simkl.SimklRewatchConsentRepository,
@@ -602,6 +604,8 @@ class StreamScreenViewModel @Inject constructor(
                 contentId?.let { bingeGroupCacheDataStore.getInfoHash(it) }
             } else null
 
+            var lastFallbackActive = false
+
             fun applySuccess(addonStreamGroups: List<AddonStreams>, isAllLoaded: Boolean) {
                 val orderedAddonStreams = StreamAutoPlaySelector.orderAddonStreams(
                     addonStreamGroups,
@@ -734,6 +738,18 @@ class StreamScreenViewModel @Inject constructor(
                     fullFiltered
                 }
 
+                // Detect fallback: check if debrid presentation activated the fallback
+                viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                    runCatching {
+                        val settings = debridSettingsDataStore.settings.first()
+                        val (_, isFallback) = debridStreamPresentation.applyWithFallbackState(
+                            mergedAddonStreams, settings, includeBadgeMatches = false
+                        )
+                        lastFallbackActive = isFallback
+                        updateUiStateIfChanged { it.copy(isFallbackActive = isFallback) }
+                    }
+                }
+
                 updateUiStateIfChanged {
                     it.copy(
                         isLoading = false,
@@ -752,6 +768,7 @@ class StreamScreenViewModel @Inject constructor(
                         // Compose observes it.
                         autoPlayStream = selectedAutoPlayStream ?: it.autoPlayStream,
                         error = null,
+                        isFallbackActive = lastFallbackActive,
                         // A Usenet release (a reused one) still opening behind the overlay: the
                         // list must not show, or a press on it would open another source over it.
                         showDirectAutoPlayOverlay = if (directAutoPlayFlowEnabledForSession || it.autoPlayPlaybackInfo != null ||

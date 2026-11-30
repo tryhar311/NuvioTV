@@ -1,0 +1,99 @@
+== legacy
+                            if (keyEvent.type == KeyEventType.KeyDown) {
+                                legacyDrawerInteractionVersion++
+                            }
+                            val closeKey = if (isRtl) Key.DirectionLeft else Key.DirectionRight
+                            if (keyEvent.key == closeKey && keyEvent.type == KeyEventType.KeyDown) {
+                                drawerState.setValue(DrawerValue.Closed)
+                                pendingContentFocusTransfer = false
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                ) {
+                    val isExpanded = drawerValue == DrawerValue.Open
+                    val itemWidth by animateDpAsState(
+                        targetValue = if (isExpanded) openDrawerItemWidth else NuvioTheme.sizes.avatars.md,
+                        animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast, easing = NuvioMotion.tokens.easings.standard),
+                        label = "legacySidebarItemWidth"
+                    )
+
+                    if (isExpanded) {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .fillMaxWidth()
+                        ) {
+                            Spacer(modifier = Modifier.height(30.dp))
+                            if (showProfileSelector && activeProfileName.isNotEmpty()) {
+                                var isProfileFocused by remember { mutableStateOf(false) }
+                                val profileItemShape = NuvioTheme.shapes.navItem
+== modern imports used
+40:import androidx.compose.ui.res.stringResource
+47:import androidx.compose.ui.unit.dp
+53:import com.nuvio.tv.ui.components.BrandWordmark
+177:                BrandWordmark(
+178:                    contentDescription = stringResource(R.string.app_name),
+181:                        .height(36.dp),
+187:        Spacer(modifier = Modifier.height(NuvioTheme.spacing.lg))
+== MA
+182:import com.nuvio.tv.ui.components.BrandWordmark
+1669:                                BrandWordmark(
+1670:                                    contentDescription = stringResource(R.string.app_name),
+== rows
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt:47:internal fun SettingsCollapsibleSection(
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-48-    title: String,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-49-    description: String,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-50-    expanded: Boolean,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-51-    onToggle: () -> Unit,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-52-    modifier: Modifier = Modifier,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-53-    icon: ImageVector? = null,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-54-    focusRequester: FocusRequester? = null,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-55-    onFocused: () -> Unit = {},
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-56-    content: @Composable ColumnScope.() -> Unit
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-57-) {
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-58-    Column(
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-59-        modifier = modifier.fillMaxWidth(),
+--
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt:82:internal fun SettingsSectionLabel(
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-83-    text: String,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-84-    modifier: Modifier = Modifier,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-85-    description: String? = null
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-86-) {
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-87-    Column(
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-88-        modifier = modifier
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-89-            .fillMaxWidth()
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-90-            .padding(
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-91-                start = SettingsRowContentInset,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-92-                end = SettingsRowContentInset,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-93-                top = NuvioTheme.spacing.md,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsSectionComponents.kt-94-                bottom = NuvioTheme.spacing.xxs
+--
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt:740:internal fun SettingsToggleRow(
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-741-    title: String,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-742-    subtitle: String?,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-743-    checked: Boolean,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-744-    onToggle: () -> Unit,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-745-    modifier: Modifier = Modifier,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-746-    onFocused: () -> Unit = {},
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-747-    enabled: Boolean = true,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-748-    titleTrailingIcon: ImageVector? = null,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-749-    titleTrailingIconTint: Color = NuvioTheme.colors.TextPrimary,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-750-    expandSubtitleOnFocus: Boolean = false
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-751-) {
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-752-    val contentAlpha = if (enabled) 1f else 0.4f
+--
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt:828:internal fun SettingsActionRow(
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-829-    title: String,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-830-    subtitle: String?,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-831-    value: String? = null,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-832-    onClick: () -> Unit,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-833-    modifier: Modifier = Modifier,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-834-    onFocused: () -> Unit = {},
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-835-    enabled: Boolean = true,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-836-    trailingIcon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-837-    titleTrailingIcon: ImageVector? = null,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-838-    titleTrailingIconTint: Color = NuvioTheme.colors.TextPrimary,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-839-    leadingIcon: ImageVector? = null,
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsDesignSystem.kt-840-    @RawRes leadingRawIconRes: Int? = null,

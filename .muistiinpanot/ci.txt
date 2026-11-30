@@ -1,0 +1,34 @@
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Prepare local properties
+        env:
+          LOCAL_PROPERTIES_BASE64: ${{ secrets.LOCAL_PROPERTIES_BASE64 }}
+          LOCAL_DEV_PROPERTIES_BASE64: ${{ secrets.LOCAL_DEV_PROPERTIES_BASE64 }}
+        run: |
+          if [ -n "$LOCAL_PROPERTIES_BASE64" ]; then
+            printf '%s' "$LOCAL_PROPERTIES_BASE64" | base64 --decode > local.properties
+          else
+            touch local.properties
+          fi
+
+          if [ -n "$LOCAL_DEV_PROPERTIES_BASE64" ]; then
+            printf '%s' "$LOCAL_DEV_PROPERTIES_BASE64" | base64 --decode > local.dev.properties
+          else
+            touch local.dev.properties
+          fi
+
+134:    compileSdk = 36
+140:        minSdk = 24
+327:        sourceCompatibility = JavaVersion.VERSION_11
+328:        targetCompatibility = JavaVersion.VERSION_11
+333:            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+4:distributionUrl=https\://services.gradle.org/distributions/gradle-8.13-bin.zip
+28:          distribution: temurin
+29:          java-version: "17"
+ls: cannot access '/usr/lib/jvm': No such file or directory
+/dev/loop4       32G   12G   18G  41% /workspaces

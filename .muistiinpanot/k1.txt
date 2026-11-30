@@ -1,0 +1,60 @@
+8:import androidx.activity.compose.BackHandler
+48:import androidx.compose.ui.focus.FocusRequester
+67:import androidx.compose.foundation.lazy.LazyColumn
+127:fun StreamScreen(
+136:    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+270:        if (uiState.isDirectAutoPlayFlow) {
+311:    BackHandler {
+315:    LaunchedEffect(uiState.autoPlayStream) {
+316:        val stream = uiState.autoPlayStream ?: return@LaunchedEffect
+339:    LaunchedEffect(uiState.playbackErrorMessage) {
+340:        val message = uiState.playbackErrorMessage ?: return@LaunchedEffect
+347:    LaunchedEffect(uiState.isLoading) {
+348:        if (!uiState.isLoading) {
+350:                forceRelease = !uiState.isDirectAutoPlayFlow ||
+356:    LaunchedEffect(uiState.autoPlayPlaybackInfo) {
+357:        val playbackInfo = uiState.autoPlayPlaybackInfo ?: return@LaunchedEffect
+434:    val showOverlay = uiState.showDirectAutoPlayOverlay || uiState.externalPlayerOverlayVisible
+441:            backdrop = uiState.backdrop ?: uiState.poster,
+442:            isLoading = uiState.isLoading,
+443:            modifier = if (streamHazeState != null && uiState.autoPlayDecided && !showOverlay) {
+450:        if (!uiState.autoPlayDecided) {
+453:                backdropUrl = uiState.backdrop ?: uiState.poster,
+454:                logoUrl = uiState.logo,
+455:                title = uiState.title,
+462:                backdropUrl = uiState.backdrop ?: uiState.poster,
+463:                logoUrl = uiState.logo,
+464:                title = uiState.title,
+465:                message = if (uiState.directAutoPlayMessage != null) {
+466:                    uiState.directAutoPlayMessage
+470:                progress = uiState.directAutoPlayProgress,
+480:                    title = uiState.title,
+481:                    logo = uiState.logo,
+482:                    isEpisode = uiState.isEpisode,
+483:                    season = uiState.season,
+484:                    episode = uiState.episode,
+485:                    episodeName = uiState.episodeName,
+486:                    runtime = uiState.runtime,
+487:                    genres = uiState.genres,
+488:                    year = uiState.year,
+496:                    isLoading = uiState.isLoading,
+498:                    error = uiState.error,
+499:                    streams = uiState.filteredStreams,
+500:                    availableAddons = uiState.availableAddons,
+501:                    sourceChips = uiState.sourceChips,
+502:                    selectedAddonFilter = uiState.selectedAddonFilter,
+526:                        val currentIndex = uiState.filteredStreams.indexOfFirst {
+847:    val refreshFocusRequester = remember { FocusRequester() }
+848:    val allFocusRequester = remember { FocusRequester() }
+849:    val addonFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
+850:    val chipFocusRequesters = remember(orderedAddonNames) {
+852:        addonFocusRequesters.keys.retainAll(orderedAddonNames.toSet())
+854:            add(refreshFocusRequester)
+855:            add(allFocusRequester)
+857:                add(addonFocusRequesters.getOrPut(addon) { FocusRequester() })
+865:            chipFocusRequesters.getOrNull(1)
+867:            addonFocusRequesters[addon]
+873:            chipListState.focusChip(chipFocusRequesters.indexOf(targetRequester), chipFocusRequesters)
+909:        if (index !in chipFocusRequesters.indices) return
+914:            chipListState.focusChip(index, chipFocusRequesters)
+993:                            externalFocusRequesters = chipFocusRequesters,

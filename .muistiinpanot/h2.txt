@@ -1,0 +1,121 @@
+                    type = type,
+                    videoId = videoId,
+                    season = season,
+                    episode = episode,
+                    addons = if (isNativeServerRequest) emptyList() else sourceConfiguration.addons,
+                    debridSettings = sourceConfiguration.debridSettings,
+                    usenetSources = if (isNativeServerRequest) UsenetSourceConfiguration() else sourceConfiguration.usenetSources,
+                    hasCompatiblePlugins = !isNativeServerRequest &&
+                        sourceConfiguration.pluginsEnabled &&
+                        sourceConfiguration.enabledScrapers.any { scraper -> scraper.supportsType(type) },
+                    serverSources = if (continuePluginOnly) {
+                        emptyList()
+                    } else {
+                        serverStreams.sources(type, videoId, season, episode, forceRefresh)
+                    },
+                    priorityBingeGroup = priorityBingeGroup,
+                    preferredPluginOnly = preferredPluginOnly,
+                    continuePluginOnly = continuePluginOnly,
+                    contentId = contentId
+                )
+            }.map { result ->
+                // Cached results predate releases tried since: label and arrange them on every delivery.
+                if (result !is NetworkResult.Success) result
+                else NetworkResult.Success(BuiltInUsenetService.arrangeOutcomes(result.data, unplayable::contains, unplayable::played,
+                    sourceConfiguration.usenetSources.availableFirst, unplayable::sibling))
+            }
+        )
+    }
+
+    private val unplayable by lazy { UnplayableReleases.get(context) }
+    override suspend fun getCachedStreamsFromAllAddons(
+        type: String,
+        videoId: String,
+        season: Int?,
+        episode: Int?
+    ): List<AddonStreams>? = streamSearchSessions.peek(
+        buildStreamSearchRequestKey(captureSourceConfiguration(), type, videoId, season, episode)
+    )
+
+    private fun buildStreamSearchRequestKey(
+        sourceConfiguration: StreamSourceConfigurationSnapshot,
+        type: String,
+        videoId: String,
+        season: Int?,
+        episode: Int?,
+        preferredPluginOnly: Boolean = false,
+        continuePluginOnly: Boolean = false,
+        priorityBingeGroup: String? = null
+    ): StreamSearchRequestKey = StreamSearchRequestKey(
+        profileId = sourceConfiguration.profileId,
+        type = type.lowercase(),
+        videoId = videoId,
+        season = season,
+        episode = episode,
+        sourceConfiguration = buildSourceConfigurationKey(
+            addons = sourceConfiguration.addons,
+            pluginsEnabled = sourceConfiguration.pluginsEnabled,
+            enabledScrapers = sourceConfiguration.enabledScrapers,
+            groupPluginsByRepository = sourceConfiguration.groupPluginsByRepository,
+            pluginRepositories = sourceConfiguration.pluginRepositories,
+            debridPresentationConfiguration = sourceConfiguration.debridSettings
+                .withoutRawCredentials()
+                .toString(),
+            usenetConfiguration = Json.encodeToString(sourceConfiguration.usenetSources).sha256(),
+            serverRevision = serverStreams.revision
+        ),
+        searchMode = when {
+            continuePluginOnly -> "continuePluginOnly"
+            preferredPluginOnly -> "preferredPluginOnly"
+            else -> ""
+        },
+        // A full search returns every source; the priority only changes which scraper
+        // starts first. Keying on it would make the player's source list search again
+        // instead of reusing the stream screen's results.
+        priorityBingeGroup = if (continuePluginOnly || preferredPluginOnly) {
+            priorityBingeGroup?.trim().orEmpty()
+        } else {
+            ""
+        }
+    )
+
+----ACC
+        try {
+            // A series started from a plugin keeps the next episode on that plugin.
+            // Addon and server results are what the prefetch was selecting instead.
+            val streamAddons = if (continuePluginOnly) {
+                emptyList()
+            } else {
+                addons.filter { addon ->
+                    addon.supportsStreamResource(type, videoId)
+                }
+            }
+
+            val attemptedAddonNames = streamAddons.map { it.displayName } + serverSources.map { it.name } +
+                if (usenetSources.ready) listOf(BuiltInUsenetService.GROUP_NAME) else emptyList()
+            val attemptedFailures = java.util.Collections.synchronizedList(
+                mutableListOf<StreamAttemptFailure>()
+            )
+
+            // Accumulate results as they arrive
+            val accumulatedResults = mutableListOf<AddonStreams>()
+
+            coroutineScope {
+                // Channel to receive results as they complete
+                val resultChannel = Channel<AddonStreams>(Channel.UNLIMITED)
+                
+                // Track number of pending jobs
+                val totalJobs = streamAddons.size + 2 + serverSources.size
+                val completedJobs = java.util.concurrent.atomic.AtomicInteger(0)
+
+                launch {
+                    try {
+                        if (!usenetSources.ready) return@launch
+                        builtInUsenetService.search(usenetSources, type, videoId, season, episode, contentId).collect { result ->
+                            result.group?.let { resultChannel.send(it) }
+                            result.failure?.let {
+                                attemptedFailures += StreamAttemptFailure(BuiltInUsenetService.GROUP_NAME,
+                                    StreamFailureKind.REQUEST_FAILED, it)
+                            }
+                        }
+                    } catch (e: Exception) {

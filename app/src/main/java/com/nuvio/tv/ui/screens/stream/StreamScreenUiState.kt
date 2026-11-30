@@ -36,7 +36,9 @@ data class StreamScreenUiState(
     val autoPlayStream: Stream? = null,
     val autoPlayPlaybackInfo: StreamPlaybackInfo? = null,
     val error: String? = null,
-    val playbackErrorMessage: String? = null
+    val playbackErrorMessage: String? = null,
+    /** True when stream filters removed all results and the original unfiltered list is shown instead */
+    val isFallbackActive: Boolean = false
 ) {
     val isEpisode: Boolean get() = season != null && episode != null
 }

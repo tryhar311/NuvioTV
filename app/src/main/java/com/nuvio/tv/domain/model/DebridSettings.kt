@@ -93,6 +93,16 @@ data class DebridStreamPreferences(
     val maxPerQuality: Int = 0,
     val sizeMinGb: Int = 0,
     val sizeMaxGb: Int = 0,
+    /** Minimum estimated bitrate in Mbps; 0 = disabled */
+    val bitrateMinMbps: Double = 0.0,
+    /** Maximum estimated bitrate in Mbps; 0 = disabled */
+    val bitrateMaxMbps: Double = 0.0,
+    /** When true, only cached streams are shown */
+    val cachedOnly: Boolean = false,
+    /** When true, cached streams are sorted first regardless of other criteria */
+    val cachedFirst: Boolean = false,
+    /** When true and all streams are filtered out, return all original streams as a fallback */
+    val fallbackOnEmpty: Boolean = true,
     val preferredResolutions: List<DebridStreamResolution> = DebridStreamResolution.defaultOrder,
     val requiredResolutions: List<DebridStreamResolution> = emptyList(),
     val excludedResolutions: List<DebridStreamResolution> = emptyList(),

@@ -98,24 +98,64 @@ object DirectDebridStreamFilter {
     fun applyPreferences(streams: List<Stream>, settings: DebridSettings): List<Stream> =
         applyPreferencesWithFacts(streams, settings).map { it.first }
 
-    /** Same as [applyPreferences], but keeps each stream's facts so callers don't recompute them. */
+    /**
+     * Same as [applyPreferences], but keeps each stream's facts so callers don't recompute them.
+     * Returns the filtered + sorted list. If [DebridStreamPreferences.fallbackOnEmpty] is true and
+     * all streams were removed by filtering (but input was non-empty), returns the original streams
+     * paired with their facts and sets no filtering applied. The caller can detect fallback by
+     * comparing result size to input size after filtering vs. original size.
+     *
+     * To detect fallback, use [applyPreferencesWithFallbackState].
+     */
     fun applyPreferencesWithFacts(
         streams: List<Stream>,
         settings: DebridSettings
-    ): List<Pair<Stream, StreamFacts>> {
-        val preferences = effectivePreferences(settings)
-        val matchedStreams = streams.map { it to streamFacts(it, preferences) }
-            .filter { (_, facts) -> facts.matchesFilters(preferences) }
+    ): List<Pair<Stream, StreamFacts>> = applyPreferencesWithFallbackState(streams, settings).first
 
-        val orderedStreams = if (preferences.sortCriteria.isEmpty()) {
-            matchedStreams
+    /**
+     * Returns the filtered list paired with a boolean indicating whether the fallback was activated
+     * (i.e., all streams were filtered out but fallbackOnEmpty=true restored the originals).
+     */
+    fun applyPreferencesWithFallbackState(
+        streams: List<Stream>,
+        settings: DebridSettings
+    ): Pair<List<Pair<Stream, StreamFacts>>, Boolean> {
+        val preferences = effectivePreferences(settings)
+        val withFacts = streams.map { it to streamFacts(it, preferences) }
+
+        // cachedOnly filter
+        val afterCachedOnly = if (preferences.cachedOnly) {
+            withFacts.filter { (_, facts) -> facts.isCached }
         } else {
-            matchedStreams.sortedWith { left, right ->
+            withFacts
+        }
+
+        val matchedStreams = afterCachedOnly.filter { (_, facts) -> facts.matchesFilters(preferences) }
+
+        // Fallback: if filtering wiped everything but we started with streams, restore originals
+        val isFallback = matchedStreams.isEmpty() && streams.isNotEmpty() && preferences.fallbackOnEmpty
+        val effectiveStreams = if (isFallback) withFacts else matchedStreams
+
+        // Sort
+        val sorted = when {
+            preferences.sortCriteria.isEmpty() && !preferences.cachedFirst -> effectiveStreams
+            preferences.cachedFirst -> {
+                val baseSort: (List<Pair<Stream, StreamFacts>>) -> List<Pair<Stream, StreamFacts>> =
+                    if (preferences.sortCriteria.isEmpty()) {
+                        { it }
+                    } else {
+                        { list -> list.sortedWith { l, r -> compareFacts(l.second, r.second, preferences.sortCriteria) } }
+                    }
+                val cached = baseSort(effectiveStreams.filter { (_, f) -> f.isCached })
+                val notCached = baseSort(effectiveStreams.filter { (_, f) -> !f.isCached })
+                cached + notCached
+            }
+            else -> effectiveStreams.sortedWith { left, right ->
                 compareFacts(left.second, right.second, preferences.sortCriteria)
             }
         }
 
-        return applyLimits(orderedStreams, preferences)
+        return applyLimits(sorted, preferences) to isFallback
     }
 
     fun facts(stream: Stream, settings: DebridSettings): StreamFacts =
@@ -211,6 +251,11 @@ object DirectDebridStreamFilter {
         if (preferences.excludedReleaseGroups.any { releaseGroup.equals(it, ignoreCase = true) }) return false
         if (preferences.sizeMinGb > 0 && size != null && size < preferences.sizeMinGb.gigabytes()) return false
         if (preferences.sizeMaxGb > 0 && size != null && size > preferences.sizeMaxGb.gigabytes()) return false
+        // Bitrate filter: only applied when bitrate is known. Never filter if bitrate is null.
+        if (estimatedBitrateMbps != null) {
+            if (preferences.bitrateMinMbps > 0.0 && estimatedBitrateMbps < preferences.bitrateMinMbps) return false
+            if (preferences.bitrateMaxMbps > 0.0 && estimatedBitrateMbps > preferences.bitrateMaxMbps) return false
+        }
         return true
     }
 
@@ -259,6 +304,12 @@ object DirectDebridStreamFilter {
             languageRegexes.filter { (_, regex) -> regex.containsMatchIn(languageText) }.map { it.first }
         }
         val releaseGroup = parsed?.group?.takeIf { it.isNotBlank() } ?: releaseGroupFromText(searchText)
+        val sizeBytes = streamSize(stream)
+        // isCached: true when the debrid resolver confirms the stream is cached, or when the
+        // debrid cache status shows CACHED, or when common cache-indicator tokens appear in text.
+        val isCached = stream.isDirectDebrid() ||
+            stream.debridCacheStatus?.state == com.nuvio.tv.domain.model.StreamDebridCacheState.CACHED ||
+            isCachedFromText(streamTexts(stream))
         return StreamFacts(
             resolution = resolution,
             quality = quality,
@@ -268,15 +319,30 @@ object DirectDebridStreamFilter {
             encode = encode,
             languages = languages,
             releaseGroup = releaseGroup,
-            size = streamSize(stream),
+            size = sizeBytes,
             resolutionRank = rank(resolution, preferences.preferredResolutions),
             qualityRank = rank(quality, preferences.preferredQualities),
             visualRank = rankAny(visualTags, preferences.preferredVisualTags),
             audioRank = rankAny(audioTags, preferences.preferredAudioTags),
             channelRank = rankAny(audioChannels, preferences.preferredAudioChannels),
             encodeRank = rank(encode, preferences.preferredEncodes),
-            languageRank = if (languages.isEmpty()) Int.MAX_VALUE else languages.minOf { rank(it, preferences.preferredLanguages) }
+            languageRank = if (languages.isEmpty()) Int.MAX_VALUE else languages.minOf { rank(it, preferences.preferredLanguages) },
+            isCached = isCached,
+            estimatedBitrateMbps = null // computed externally with runtime context via StreamBitrateEstimator
         )
+    }
+
+    /**
+     * Detects cache-indicator tokens ([TB+], [RD+], [PM+], [AD+], [DL+], [OC+], ⚡) in stream
+     * text. Does NOT match download-only indicators like [TB download] or ⏳.
+     */
+    private fun isCachedFromText(texts: List<String>): Boolean {
+        val combined = texts.joinToString(" ")
+        // Positive cache indicators
+        if (combined.contains('⚡')) return true
+        val cachedTagRegex = Regex("""\[(TB|RD|PM|AD|DL|OC)\+]""", RegexOption.IGNORE_CASE)
+        if (cachedTagRegex.containsMatchIn(combined)) return true
+        return false
     }
 
     private fun streamResolution(vararg values: String?): DebridStreamResolution {
@@ -497,6 +563,10 @@ object DirectDebridStreamFilter {
         val audioRank: Int,
         val channelRank: Int,
         val encodeRank: Int,
-        val languageRank: Int
+        val languageRank: Int,
+        /** True when the stream is confirmed cached by the debrid provider */
+        val isCached: Boolean = false,
+        /** Estimated bitrate in Mbps; null when size or runtime is unknown */
+        val estimatedBitrateMbps: Double? = null
     )
 }

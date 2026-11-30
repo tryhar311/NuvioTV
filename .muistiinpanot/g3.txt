@@ -1,0 +1,60 @@
+68:    private val debridSettingsDataStore: DebridSettingsDataStore,
+101:        val debridSettings: DebridSettings,
+140:                    debridSettings = sourceConfiguration.debridSettings,
+157:                if (result !is NetworkResult.Success) result
+158:                else NetworkResult.Success(BuiltInUsenetService.arrangeOutcomes(result.data, unplayable::contains, unplayable::played,
+195:            debridPresentationConfiguration = sourceConfiguration.debridSettings
+224:            val debridSettings = debridSettingsDataStore.settings.first()
+238:                debridSettings = debridSettings,
+251:        debridSettings: DebridSettings,
+280:            val accumulatedResults = mutableListOf<AddonStreams>()
+318:                                is NetworkResult.Success -> {
+451:                    mergePresentedResult(accumulatedResults, checkedResult, debridSettings)
+452:                    emit(NetworkResult.Success(accumulatedResults.toList()))
+453:                    Log.d(TAG, "Emitted ${accumulatedResults.size} addon(s), latest: ${checkedResult.addonName} with ${checkedResult.streams.size} streams")
+458:            if (accumulatedResults.isEmpty()) {
+468:                    emit(NetworkResult.Success(emptyList()))
+562:    private suspend fun mergePresentedResult(
+563:        accumulatedResults: MutableList<AddonStreams>,
+565:        debridSettings: DebridSettings
+567:        val existingIndex = accumulatedResults.indexOfFirst { it.addonName == result.addonName }
+569:            val existing = accumulatedResults[existingIndex]
+574:            accumulatedResults[existingIndex] = presentStreams(merged, debridSettings)
+576:            accumulatedResults.add(presentStreams(result, debridSettings))
+580:    private fun presentStreams(result: AddonStreams, debridSettings: DebridSettings): AddonStreams {
+583:            settings = debridSettings,
+767:            is NetworkResult.Success -> {
+772:                NetworkResult.Success(streams)
+830:                is NetworkResult.Success -> {
+---PLAYER
+        var debridPreparationLaunched = false
+
+        // On resume, skip chip reset — keep existing chip statuses
+        if (!isResume) {
+            updateSourceChipsForFetchStart(type, vid, installedAddons)
+        }
+
+        streamRepository.getStreamsFromAllAddons(
+            type = type,
+            videoId = vid,
+            season = seasonArg,
+            episode = episodeArg,
+            forceRefresh = forceRefresh,
+            priorityBingeGroup = currentStreamBingeGroup,
+            contentId = contentId
+        ).collect { result ->
+            when (result) {
+                is NetworkResult.Success -> {
+                    val addonStreams = StreamAutoPlaySelector.orderAddonStreams(result.data, sourceOrder, preferredServerNames)
+                    val allStreams = addonStreams.flatMap { it.streams }
+                    val availableAddons = addonStreams.map { it.addonName }
+                    _uiState.update {
+                        // On resume, merge fresh results with any previously cached streams
+                        val mergedAllStreams = if (isResume && it.sourceAllStreams.isNotEmpty()) {
+                            mergeSourceStreams(it.sourceAllStreams, allStreams)
+                        } else {
+                            allStreams
+                        }
+                        // Preserve badges already computed by prior badge jobs
+                        val existingBadged = it.sourceAllStreams
+                            .filter { s -> s.badges.isNotEmpty() }

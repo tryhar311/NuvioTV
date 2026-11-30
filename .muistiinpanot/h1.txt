@@ -1,0 +1,37 @@
+== sync
+157:    "debrid_settings" to setOf(
+160:        "real_debrid_api_key"
+214:        "debrid_settings",
+== StreamFacts(
+app/src/main/java/com/nuvio/tv/core/debrid/DirectDebridStreamFilter.kt:262:        return StreamFacts(
+app/src/main/java/com/nuvio/tv/core/debrid/DirectDebridStreamFilter.kt:484:    data class StreamFacts(
+== PBVM(
+== getCached
+app/src/main/java/com/nuvio/tv/data/repository/StreamRepositoryImpl.kt:165:    override suspend fun getCachedStreamsFromAllAddons(
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:725:                streamRepository.getCachedStreamsFromAllAddons(
+app/src/main/java/com/nuvio/tv/domain/repository/StreamRepository.kt:39:    suspend fun getCachedStreamsFromAllAddons(
+== presentation test
+31:    fun `formats filtered debrid streams with the facts computed while filtering`() {
+52:        val result = presentation.apply(
+== AddonStreams(
+app/src/main/java/com/nuvio/tv/core/player/StreamAutoPlaySelector.kt:14:    fun orderAddonStreams(
+app/src/main/java/com/nuvio/tv/core/player/StreamAutoPlaySelector.kt:22:            return preferred + orderAddonStreams(rest, installedOrder)
+app/src/main/java/com/nuvio/tv/core/usenet/BuiltInUsenetService.kt:513:                    if (arranged.isNotEmpty()) emit(BuiltInUsenetResult(group = AddonStreams(GROUP_NAME, null,
+app/src/main/java/com/nuvio/tv/data/repository/StreamRepositoryImpl.kt:324:                                            AddonStreams(
+app/src/main/java/com/nuvio/tv/data/repository/StreamRepositoryImpl.kt:338:                                                AddonStreams(
+app/src/main/java/com/nuvio/tv/data/repository/StreamRepositoryImpl.kt:375:                                resultChannel.send(AddonStreams(addonName = source.name, addonLogo = null, streams = streams))
+app/src/main/java/com/nuvio/tv/data/repository/StreamRepositoryImpl.kt:641:                    val addonStreams = AddonStreams(
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:55:            val chunkGroup = com.nuvio.tv.domain.model.AddonStreams(addonName = "", addonLogo = null, streams = chunk)
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:88:        val group = com.nuvio.tv.domain.model.AddonStreams(addonName = "", addonLogo = null, streams = streams)
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:250:                    val addonStreams = StreamAutoPlaySelector.orderAddonStreams(result.data, sourceOrder, preferredServerNames)
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:1419:                    val addonStreams = StreamAutoPlaySelector.orderAddonStreams(result.data, sourceOrder, preferredServerNames)
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:1565:            AddonStreams(
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:2175:                val orderedStreams = StreamAutoPlaySelector.orderAddonStreams(
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:2201:                val orderedStreams = StreamAutoPlaySelector.orderAddonStreams(
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:2251:                val orderedStreams = StreamAutoPlaySelector.orderAddonStreams(
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt:2389:                    fallbackStreams = StreamAutoPlaySelector.orderAddonStreams(lastSuccessData.orEmpty(), sourceOrder).flatMap { it.streams },
+app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt:258:                    val chunkGroup = AddonStreams(addonName = "", addonLogo = null, streams = chunk)
+app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt:606:                val orderedAddonStreams = StreamAutoPlaySelector.orderAddonStreams(
+app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt:910:                                val orderedStreams = StreamAutoPlaySelector.orderAddonStreams(
+app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt:1272:        return AddonStreams(
+app/src/main/java/com/nuvio/tv/domain/model/Stream.kt:353:data class AddonStreams(

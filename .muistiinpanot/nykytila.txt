@@ -1,0 +1,9 @@
+ M app/src/main/java/com/nuvio/tv/core/debrid/DebridStreamPresentation.kt
+ M app/src/main/java/com/nuvio/tv/core/debrid/DirectDebridStreamFilter.kt
+ M app/src/main/java/com/nuvio/tv/data/local/DebridSettingsDataStore.kt
+ M app/src/main/java/com/nuvio/tv/domain/model/DebridSettings.kt
+ M app/src/main/java/com/nuvio/tv/ui/screens/settings/PlaybackSettingsModel.kt
+ M app/src/main/java/com/nuvio/tv/ui/screens/settings/PlaybackSettingsViewModel.kt
+ M app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenUiState.kt
+ M app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt
+?? .muistiinpanot/

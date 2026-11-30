@@ -1,0 +1,233 @@
+== duration
+app/src/main/java/com/nuvio/tv/data/mapper/StreamMapper.kt:106:    duration = duration,
+app/src/main/java/com/nuvio/tv/data/remote/dto/StreamResponseDto.kt
+== when block
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.REQUIRED_RESOLUTIONS -> DebridMultiChoiceDialog(
+            title = stringResource(R.string.debrid_stream_resolutions_required),
+            selectedValues = uiState.streamPreferences.requiredResolutions,
+            values = DebridStreamResolution.defaultOrder,
+            label = { it.label },
+            onSelected = { value ->
+                viewModel.setStreamPreferences(uiState.streamPreferences.copy(requiredResolutions = value))
+                activeStreamPicker = null
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.EXCLUDED_RESOLUTIONS -> DebridMultiChoiceDialog(
+            title = stringResource(R.string.debrid_stream_resolutions_excluded),
+            selectedValues = uiState.streamPreferences.excludedResolutions,
+            values = DebridStreamResolution.defaultOrder,
+            label = { it.label },
+            onSelected = { value ->
+                viewModel.setStreamPreferences(uiState.streamPreferences.copy(excludedResolutions = value))
+                activeStreamPicker = null
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.PREFERRED_QUALITIES -> DebridMultiChoiceDialog(
+...
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.REQUIRED_ENCODES -> DebridMultiChoiceDialog(
+            title = stringResource(R.string.debrid_stream_encodes_required),
+            selectedValues = uiState.streamPreferences.requiredEncodes,
+            values = DebridStreamEncode.defaultOrder,
+            label = { it.label },
+            onSelected = { value ->
+                viewModel.setStreamPreferences(uiState.streamPreferences.copy(requiredEncodes = value))
+                activeStreamPicker = null
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.EXCLUDED_ENCODES -> DebridMultiChoiceDialog(
+            title = stringResource(R.string.debrid_stream_encodes_excluded),
+            selectedValues = uiState.streamPreferences.excludedEncodes,
+            values = DebridStreamEncode.defaultOrder,
+            label = { it.label },
+            onSelected = { value ->
+                viewModel.setStreamPreferences(uiState.streamPreferences.copy(excludedEncodes = value))
+                activeStreamPicker = null
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.PREFERRED_LANGUAGES -> DebridMultiChoiceDialog(
+            title = stringResource(R.string.debrid_stream_languages_preferred),
+            selectedValues = uiState.streamPreferences.preferredLanguages,
+            values = DebridStreamLanguage.entries,
+            label = { it.label },
+            onSelected = { value ->
+                viewModel.setStreamPreferences(uiState.streamPreferences.copy(preferredLanguages = value))
+                activeStreamPicker = null
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.REQUIRED_LANGUAGES -> DebridMultiChoiceDialog(
+            title = stringResource(R.string.debrid_stream_languages_required),
+            selectedValues = uiState.streamPreferences.requiredLanguages,
+            values = DebridStreamLanguage.entries,
+            label = { it.label },
+            onSelected = { value ->
+                viewModel.setStreamPreferences(uiState.streamPreferences.copy(requiredLanguages = value))
+                activeStreamPicker = null
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.EXCLUDED_LANGUAGES -> DebridMultiChoiceDialog(
+            title = stringResource(R.string.debrid_stream_languages_excluded),
+            selectedValues = uiState.streamPreferences.excludedLanguages,
+            values = DebridStreamLanguage.entries,
+            label = { it.label },
+            onSelected = { value ->
+                viewModel.setStreamPreferences(uiState.streamPreferences.copy(excludedLanguages = value))
+                activeStreamPicker = null
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.REQUIRED_RELEASE_GROUPS -> DebridTextListDialog(
+            title = stringResource(R.string.debrid_stream_release_groups_required),
+            selectedValues = uiState.streamPreferences.requiredReleaseGroups,
+            onSelected = { value ->
+                viewModel.setStreamPreferences(uiState.streamPreferences.copy(requiredReleaseGroups = value))
+                activeStreamPicker = null
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        DebridStreamPicker.EXCLUDED_RELEASE_GROUPS -> DebridTextListDialog(
+            title = stringResource(R.string.debrid_stream_release_groups_excluded),
+            selectedValues = uiState.streamPreferences.excludedReleaseGroups,
+            onSelected = { value ->
+                viewModel.setStreamPreferences(uiState.streamPreferences.copy(excludedReleaseGroups = value))
+                activeStreamPicker = null
+            },
+            onDismiss = { activeStreamPicker = null }
+        )
+        null -> Unit
+    }
+
+    if (showPrepareCountDialog) {
+        DebridPrepareCountDialog(
+            selectedLimit = uiState.instantPlaybackPreparationLimit,
+            onLimitSelected = { limit ->
+                viewModel.setInstantPlaybackPreparationLimit(limit)
+                showPrepareCountDialog = false
+            },
+            onDismiss = { showPrepareCountDialog = false }
+        )
+    }
+
+}
+
+@Composable
+private fun DebridInfoText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = NuvioTheme.colors.TextSecondary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = NuvioTheme.spacing.sm)
+    )
+}
+
+@Composable
+private fun prepareCountLabel(limit: Int): String {
+    return if (limit == 1) {
+        stringResource(R.string.debrid_prepare_count_one)
+    } else {
+        stringResource(R.string.debrid_prepare_count_many, limit)
+    }
+}
+
+@Composable
+private fun DebridPrepareCountDialog(
+    selectedLimit: Int,
+    onLimitSelected: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val options = listOf(1, 2, 3, 5)
+
+== text list dlg
+@Composable
+private fun DebridTextListDialog(
+    title: String,
+    selectedValues: List<String>,
+    onSelected: (List<String>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var value by remember(selectedValues) { mutableStateOf(selectedValues.joinToString("\n")) }
+    val inputFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val submit = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+        onSelected(value.split('\n', ',').map { it.trim() }.filter { it.isNotBlank() }.distinct())
+    }
+
+    LaunchedEffect(Unit) {
+        inputFocusRequester.requestFocus()
+    }
+
+    NuvioDialog(
+        onDismiss = onDismiss,
+        title = title,
+        subtitle = stringResource(R.string.debrid_stream_release_groups_input_subtitle),
+        width = 560.dp,
+        suppressFirstKeyUp = false
+    ) {
+        Card(
+            onClick = { inputFocusRequester.requestFocus() },
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.colors(
+                containerColor = NuvioTheme.colors.BackgroundElevated,
+                focusedContainerColor = NuvioTheme.colors.BackgroundElevated
+            ),
+            shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
+            scale = CardDefaults.scale(focusedScale = 1f)
+        ) {
+            Box(modifier = Modifier.padding(14.dp)) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp)
+                        .focusRequester(inputFocusRequester)
+                        .onKeyEvent { event ->
+                            val native = event.nativeKeyEvent
+                            if ((native.keyCode == KeyEvent.KEYCODE_ENTER || native.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+                                native.action == KeyEvent.ACTION_DOWN
+                            ) {
+                                submit()
+                                true
+                            } else {
+                                false
+                            }
+                        },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = NuvioTheme.colors.TextPrimary,
+                                            textDirection = TextDirection.Content),
+                    cursorBrush = SolidColor(NuvioTheme.colors.Primary)
+                )
+            }
+        }
+
+        SettingsDialogActionRow {
+            SettingsDialogActionButton(
+                text = stringResource(R.string.action_clear),
+                onClick = { value = "" }
+            )
+            SettingsDialogActionButton(
+                text = stringResource(R.string.action_save),
+                onClick = { submit() },
+                primary = true
+            )
+        }
+    }
+}
+
